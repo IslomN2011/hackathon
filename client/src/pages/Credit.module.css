@@ -5,9 +5,54 @@
   gap: 24px;
 }
 
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .head p {
   margin-top: 6px;
   color: var(--muted);
+}
+
+.modeTabs {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  max-width: 540px;
+}
+
+.modeTab,
+.modeActive {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.modeActive {
+  background: var(--emerald);
+  color: var(--paper);
+}
+
+.cashCard {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .filters {

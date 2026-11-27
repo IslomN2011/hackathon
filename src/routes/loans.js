@@ -21,8 +21,11 @@ const router = express.Router();
 router.use(requireAuth);
 
 const applySchema = z.object({
-  carId: z.string().min(1, "Avtomobilni tanlang."),
-  downPayment: z.coerce.number().int().min(0),
+  loanType: z.enum(['car', 'cash']).optional().default('car'),
+  carId: z.string().optional(),
+  amount: z.coerce.number().int().optional(),
+  downPayment: z.coerce.number().int().min(0).optional().default(0),
+  purpose: z.string().trim().max(200).optional().default(''),
   months: z.coerce.number().refine((m) => ALLOWED_TERMS.includes(m), {
     message: "Muddat faqat 12, 24, 36, 48 yoki 60 oy bo'lishi mumkin.",
   }),
@@ -31,12 +34,56 @@ const applySchema = z.object({
 router.post('/apply', storageGuard('hard'), async (req, res, next) => {
   try {
     const parsed = applySchema.parse(req.body);
+    const settings = await getGlobalSettings();
+    const annualRate = getRateForTerm(parsed.months, settings.rates);
+
+    if (parsed.loanType === 'cash') {
+      const cashAmount = parsed.amount || 0;
+      if (cashAmount < 5_000_000 || cashAmount > 200_000_000) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          "Pul krediti summasi 5 000 000 dan 200 000 000 so'mgacha bo'lishi kerak."
+        );
+      }
+
+      const plan = calculateLoanPlan({
+        price: cashAmount,
+        downPayment: 0,
+        months: parsed.months,
+        annualRate,
+      });
+
+      const loan = await Loan.create({
+        userId: req.user._id,
+        loanType: 'cash',
+        carId: null,
+        carName: parsed.purpose ? `Pul krediti (${parsed.purpose})` : 'Pul krediti',
+        purpose: parsed.purpose,
+        price: plan.price,
+        downPayment: 0,
+        principal: plan.principal,
+        months: plan.months,
+        annualRate: plan.annualRate,
+        monthlyPayment: plan.monthlyPayment,
+        totalPayment: plan.totalPayment,
+        totalInterest: plan.totalInterest,
+        status: 'pending',
+        schedule: [],
+      });
+
+      return res.status(201).json({ ok: true, data: { loan } });
+    }
+
+    if (!parsed.carId) {
+      throw new AppError(400, 'VALIDATION_ERROR', "Avtomobilni tanlang.");
+    }
+
     const car = await Car.findById(parsed.carId).lean();
     if (!car || !car.isActive) {
       throw new AppError(404, 'NOT_FOUND', "Avtomobil topilmadi.");
     }
 
-    const settings = await getGlobalSettings();
     const minPct = Number(settings.minDownPaymentPercent ?? 20);
     const maxPct = Number(settings.maxDownPaymentPercent ?? 70);
     const minDown = Math.round((car.price * minPct) / 100);
@@ -53,7 +100,6 @@ router.post('/apply', storageGuard('hard'), async (req, res, next) => {
       throw new AppError(400, 'VALIDATION_ERROR', `Boshlang'ich to'lov ko'pi bilan ${maxPct}% bo'lishi mumkin.`);
     }
 
-    const annualRate = getRateForTerm(parsed.months, settings.rates);
     const plan = calculateLoanPlan({
       price: car.price,
       downPayment: parsed.downPayment,
@@ -63,8 +109,10 @@ router.post('/apply', storageGuard('hard'), async (req, res, next) => {
 
     const loan = await Loan.create({
       userId: req.user._id,
+      loanType: 'car',
       carId: car._id,
       carName: car.name,
+      purpose: parsed.purpose,
       price: plan.price,
       downPayment: plan.downPayment,
       principal: plan.principal,

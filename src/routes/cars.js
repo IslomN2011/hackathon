@@ -93,9 +93,10 @@ router.get('/settings/public', async (_req, res, next) => {
 });
 
 const calcSchema = z.object({
+  loanType: z.enum(['car', 'cash']).optional().default('car'),
   carId: z.string().optional(),
-  price: z.coerce.number().positive("Narx musbat bo'lishi kerak.").optional(),
-  downPayment: z.coerce.number().min(0, "Boshlang'ich to'lov manfiy bo'lishi mumkin emas."),
+  price: z.coerce.number().positive("Summa musbat bo'lishi kerak.").optional(),
+  downPayment: z.coerce.number().min(0, "Boshlang'ich to'lov manfiy bo'lishi mumkin emas.").default(0),
   months: z.coerce.number().refine((m) => ALLOWED_TERMS.includes(m), {
     message: "Muddat faqat 12, 24, 36, 48 yoki 60 oy bo'lishi mumkin.",
   }),
@@ -106,41 +107,47 @@ router.post('/calc', async (req, res, next) => {
     const parsed = calcSchema.parse(req.body);
     let price = parsed.price;
 
-    if (parsed.carId) {
+    if (parsed.loanType === 'car' && parsed.carId) {
       const car = await Car.findById(parsed.carId).lean();
       if (!car) throw new AppError(404, 'NOT_FOUND', "Avtomobil topilmadi.");
       price = car.price;
     }
 
     if (!price || price <= 0) {
-      throw new AppError(400, 'VALIDATION_ERROR', "Avtomobil narxi ko'rsatilishi shart.");
+      throw new AppError(400, 'VALIDATION_ERROR', "Summa ko'rsatilishi shart.");
     }
 
     const settings = await getGlobalSettings();
-    const minPct = Number(settings.minDownPaymentPercent ?? 20);
-    const maxPct = Number(settings.maxDownPaymentPercent ?? 70);
-    const minDown = Math.round((price * minPct) / 100);
-    const maxDown = Math.round((price * maxPct) / 100);
+    let downPayment = parsed.downPayment;
 
-    if (parsed.downPayment < minDown) {
-      throw new AppError(
-        422,
-        'DOWN_PAYMENT_TOO_LOW',
-        `Boshlang'ich to'lov kamida ${minPct}% (${minDown.toLocaleString('ru-RU')} so'm) bo'lishi kerak.`
-      );
-    }
-    if (parsed.downPayment > maxDown) {
-      throw new AppError(
-        400,
-        'VALIDATION_ERROR',
-        `Boshlang'ich to'lov ko'pi bilan ${maxPct}% (${maxDown.toLocaleString('ru-RU')} so'm) bo'lishi mumkin.`
-      );
+    if (parsed.loanType === 'cash') {
+      downPayment = 0;
+    } else {
+      const minPct = Number(settings.minDownPaymentPercent ?? 20);
+      const maxPct = Number(settings.maxDownPaymentPercent ?? 70);
+      const minDown = Math.round((price * minPct) / 100);
+      const maxDown = Math.round((price * maxPct) / 100);
+
+      if (downPayment < minDown) {
+        throw new AppError(
+          422,
+          'DOWN_PAYMENT_TOO_LOW',
+          `Boshlang'ich to'lov kamida ${minPct}% (${minDown.toLocaleString('ru-RU')} so'm) bo'lishi kerak.`
+        );
+      }
+      if (downPayment > maxDown) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          `Boshlang'ich to'lov ko'pi bilan ${maxPct}% (${maxDown.toLocaleString('ru-RU')} so'm) bo'lishi mumkin.`
+        );
+      }
     }
 
     const annualRate = getRateForTerm(parsed.months, settings.rates);
     const plan = calculateLoanPlan({
       price,
-      downPayment: parsed.downPayment,
+      downPayment,
       months: parsed.months,
       annualRate,
     });

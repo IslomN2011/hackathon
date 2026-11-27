@@ -19,8 +19,10 @@ const scheduleItemSchema = new mongoose.Schema(
 const loanSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    carId: { type: mongoose.Schema.Types.ObjectId, ref: 'Car', required: true },
+    loanType: { type: String, enum: ['car', 'cash'], default: 'car' },
+    carId: { type: mongoose.Schema.Types.ObjectId, ref: 'Car', default: null },
     carName: { type: String, required: true },
+    purpose: { type: String, default: '', maxlength: 200 },
     price: { type: Number, required: true },
     downPayment: { type: Number, required: true },
     principal: { type: Number, required: true },

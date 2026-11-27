@@ -275,6 +275,10 @@ router.patch('/loans/:id/status', async (req, res, next) => {
       loan.approvedAt = now;
       loan.schedule = plan.schedule;
       await loan.save();
+
+      if (loan.loanType === 'cash' && loan.principal > 0) {
+        await User.updateOne({ _id: loan.userId }, { $inc: { balance: loan.principal } });
+      }
     }
 
     const settings = await getGlobalSettings();

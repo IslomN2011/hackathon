@@ -1,0 +1,33 @@
+.wrap {
+  padding-block: 48px;
+  display: flex;
+  justify-content: center;
+}
+
+.card {
+  width: min(100%, 440px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.footer {
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.footer a {
+  font-weight: 600;
+}

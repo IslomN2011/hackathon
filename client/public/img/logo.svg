@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="#0C5B49"/>
+  <path d="M15 34V14M15 25C20 25 23 15 32 15M18 24L28 34" stroke="#FFFCF6" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33.5" cy="15" r="2.8" fill="#E9A23B"/>
+  <text x="58" y="33" fill="#10201C" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="700" font-size="28" letter-spacing="-0.02em">karv</text>
+  <circle cx="132" cy="24" r="7.5" stroke="#10201C" stroke-width="3.5"/>
+  <circle cx="132" cy="24" r="2.6" fill="#E9A23B"/>
+  <text x="144" y="33" fill="#10201C" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="700" font-size="28" letter-spacing="-0.02em">n</text>
+</svg>

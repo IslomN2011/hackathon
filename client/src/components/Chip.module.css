@@ -1,0 +1,39 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pending {
+  background: var(--saffron);
+  color: var(--ink);
+}
+
+.active,
+.paid,
+.completed {
+  background: var(--mint);
+  color: var(--emerald-700);
+}
+
+.overdue {
+  background: var(--clay);
+  color: var(--paper);
+}
+
+.closed,
+.due,
+.demo {
+  background: #e7e2d8;
+  color: var(--ink);
+}
+
+.rejected {
+  background: #4f5754;
+  color: var(--paper);
+}
